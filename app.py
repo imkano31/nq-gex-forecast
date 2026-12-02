@@ -36,14 +36,13 @@ use_custom_spot = st.sidebar.checkbox(
 )
 
 st.sidebar.markdown("---")
-window_pct_input = (
-    st.sidebar.slider(
-        "Vùng lọc Strike QQQ (±% quanh Spot RTH)",
-        min_value=0.01,
-        max_value=0.20,
-        value=0.03,
-        step=0.005,
-    )
+window_pct_input = st.sidebar.slider(
+    "Vùng lọc Strike QQQ (±% quanh mốc)",
+    min_value=0.005,
+    max_value=0.20,
+    value=0.01,
+    step=0.001,
+    help="0.005–0.008 hợp phiên Á; 0.010–0.015 hợp phiên Âu",
 )
 
 # Fetch dữ liệu
@@ -70,6 +69,7 @@ try:
       spot_qqq=spot_qqq_used,
       spot_nq=spot_nq_used,
       levels=levels,
+      max_dist_pct=window_pct_input,
   )
 
   ratio = levels["ratio"]
@@ -116,8 +116,10 @@ try:
       st.markdown(f"**Kỳ Vọng Diễn Biến:** {sc['expectation']}")
       if sc["target_nq"] is not None:
         st.markdown(
-            f"**Target Mức Giá NQ Kỳ Vọng:** `~ {sc['target_nq']:.2f}`"
+            f"**Target Mức Giá NQ Kỳ Vọng (Chính):** `~ {sc['target_nq']:.2f}`"
         )
+      for extra in sc.get("extra_targets", []):
+        st.markdown(extra)
 
 except Exception as e:
   st.error(f"Lỗi khi xử lý dữ liệu: {e}")

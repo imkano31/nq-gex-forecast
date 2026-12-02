@@ -101,6 +101,11 @@ try:
           f"{levels['zero_gamma_nq']:.2f}",
           f"{levels['put_wall_nq']:.2f}",
       ],
+      "Cách Spot NQ (pts)": [
+          f"{levels['call_wall_nq'] - spot_nq_used:+.2f}",
+          f"{levels['zero_gamma_nq'] - spot_nq_used:+.2f}",
+          f"{levels['put_wall_nq'] - spot_nq_used:+.2f}",
+      ],
   }
   st.table(pd.DataFrame(gex_data))
 
@@ -115,8 +120,14 @@ try:
       st.markdown(f"**Trigger Kích Hoạt:** `{sc['trigger']}`")
       st.markdown(f"**Kỳ Vọng Diễn Biến:** {sc['expectation']}")
       if sc["target_nq"] is not None:
+        pts_txt = (
+            f" (`{sc['target_pts']:+.2f} pts`)"
+            if sc.get("target_pts") is not None
+            else ""
+        )
         st.markdown(
             f"**Target Mức Giá NQ Kỳ Vọng (Chính):** `~ {sc['target_nq']:.2f}`"
+            f"{pts_txt}"
         )
       for extra in sc.get("extra_targets", []):
         st.markdown(extra)

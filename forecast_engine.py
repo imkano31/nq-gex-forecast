@@ -32,7 +32,7 @@ def _find_next_put_target(
     return {
         "qqq_strike": nearest_q,
         "nq_level": nearest_nq,
-        "distance_pts": round_to_tick(spot_nq - nearest_nq, 0.25),
+        "distance_pts": round_to_tick(nearest_nq - spot_nq, 0.25),
         "reason": (
             f"Không có strike Put nào trong vùng {max_dist_pct*100:.1f}% dưới"
             " mốc, lấy Put gần nhất."
@@ -49,7 +49,7 @@ def _find_next_put_target(
     return {
         "qqq_strike": nearest_q,
         "nq_level": nearest_nq,
-        "distance_pts": round_to_tick(spot_nq - nearest_nq, 0.25),
+        "distance_pts": round_to_tick(nearest_nq - spot_nq, 0.25),
         "reason": (
             f"Vùng {max_dist_pct*100:.1f}% dưới mốc có OI/Volume = 0, lấy Put"
             " gần nhất."
@@ -61,7 +61,7 @@ def _find_next_put_target(
   return {
       "qqq_strike": best_q,
       "nq_level": best_nq,
-      "distance_pts": round_to_tick(spot_nq - best_nq, 0.25),
+      "distance_pts": round_to_tick(best_nq - spot_nq, 0.25),
       "reason": (
           f"Strike Put có {metric} lớn nhất ({grouped.max():.0f}) trong vùng"
           f" {max_dist_pct*100:.1f}% dưới mốc."
@@ -136,10 +136,10 @@ def _format_target_line(label: str, pct_label: str, target_info: dict) -> str:
   if target_info["nq_level"] is None:
     return f"- **{label} ({pct_label}):** Chưa có mốc phù hợp"
   pts = target_info["distance_pts"]
-  pts_str = f" | cách Spot: `{pts:+.2f} pts`" if pts is not None else ""
+  pts_str = f" (`{pts:+.2f} pts`)" if pts is not None else ""
   return (
-      f"- **{label} ({pct_label}):** `~ {target_info['nq_level']:.2f}` "
-      f"(QQQ `{target_info['qqq_strike']:.2f}`{pts_str})"
+      f"- **{label} ({pct_label}):** `~ {target_info['nq_level']:.2f}`"
+      f" (QQQ `{target_info['qqq_strike']:.2f}`){pts_str}"
   )
 
 
@@ -168,7 +168,6 @@ def build_nq_scenarios(
       else "NEGATIVE GAMMA (Thiên hướng mở biên độ / Đuổi theo đà)"
   )
 
-  # Tầng 0.5% (gần) và 1.5% (mở rộng hơn) + tầng theo slider/mặc định
   zg_put_05 = _find_next_put_target(
       df, zg_qqq, ratio, spot_nq_from_qqq, max_dist_pct=0.005
   )
@@ -210,6 +209,7 @@ def build_nq_scenarios(
             f" {cw_nq:.2f} hoặc hỗ trợ ở Zero Gamma ~ {zg_nq:.2f}."
         ),
         "target_nq": cw_nq,
+        "target_pts": round_to_tick(cw_nq - spot_nq_from_qqq, 0.25),
         "extra_targets": [],
     })
     scenarios.append({
@@ -220,6 +220,7 @@ def build_nq_scenarios(
             f"Lý do mốc chính ({max_dist_pct*100:.1f}%): {zg_put_main['reason']}"
         ),
         "target_nq": zg_put_main["nq_level"],
+        "target_pts": zg_put_main["distance_pts"],
         "extra_targets": [
             _format_target_line("Target gần", "0.5%", zg_put_05),
             _format_target_line("Target mở rộng", "1.5%", zg_put_15),
@@ -235,6 +236,7 @@ def build_nq_scenarios(
             f"Lý do mốc chính ({max_dist_pct*100:.1f}%): {zg_put_main['reason']}"
         ),
         "target_nq": zg_put_main["nq_level"],
+        "target_pts": zg_put_main["distance_pts"],
         "extra_targets": [
             _format_target_line("Target gần", "0.5%", zg_put_05),
             _format_target_line("Target mở rộng", "1.5%", zg_put_15),
@@ -248,6 +250,7 @@ def build_nq_scenarios(
             f" Wall NQ ~ {cw_nq:.2f}."
         ),
         "target_nq": cw_nq,
+        "target_pts": round_to_tick(cw_nq - spot_nq_from_qqq, 0.25),
         "extra_targets": [],
     })
 
@@ -259,6 +262,7 @@ def build_nq_scenarios(
           f"lý do mốc chính ({max_dist_pct*100:.1f}%): {pw_put_main['reason']}"
       ),
       "target_nq": pw_put_main["nq_level"],
+      "target_pts": pw_put_main["distance_pts"],
       "extra_targets": [
           _format_target_line("Target gần", "0.5%", pw_put_05),
           _format_target_line("Target mở rộng", "1.5%", pw_put_15),
@@ -273,6 +277,7 @@ def build_nq_scenarios(
           f"lý do mốc chính ({max_dist_pct*100:.1f}%): {cw_call_main['reason']}"
       ),
       "target_nq": cw_call_main["nq_level"],
+      "target_pts": cw_call_main["distance_pts"],
       "extra_targets": [
           _format_target_line("Target gần", "0.5%", cw_call_05),
           _format_target_line("Target mở rộng", "1.5%", cw_call_15),
